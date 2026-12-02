@@ -1,0 +1,32 @@
+<?php
+
+namespace App\Http\Controllers\Karyawan;
+
+use App\Http\Controllers\Controller;
+use App\Models\Ticket;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+
+class DaftarTicketController extends Controller
+{
+    /** Halaman "Ticket Saya": semua ticket milik karyawan. */
+    public function __invoke(Request $request): View
+    {
+        $tickets = Ticket::with(['kategori', 'teknisi.user', 'delayAktif'])
+            ->where('id_karyawan', $request->user()->id_user)
+            ->latest('tanggal_dibuat')
+            ->limit(200)
+            ->get();
+
+        return view('tiket.daftar', [
+            'mode' => 'karyawan',
+            'judul' => 'Ticket Saya',
+            'subjudul' => 'Semua laporan gangguan IT yang Anda buat.',
+            'bisaBuat' => true,
+            'tickets' => $tickets,
+            'judulTabel' => 'Daftar Ticket',
+            'semuaUrl' => null,
+            'q' => (string) $request->query('q', ''),
+        ]);
+    }
+}
