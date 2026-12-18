@@ -20,7 +20,7 @@ class Ticket extends Model
 
     protected $fillable = [
         'nomor_ticket', 'judul', 'deskripsi', 'status', 'prioritas', 'lokasi_gangguan',
-        'id_karyawan', 'id_teknisi', 'id_kategori', 'id_perangkat',
+        'id_karyawan', 'id_teknisi', 'diambil_pada', 'estimasi_durasi_menit', 'id_kategori', 'id_perangkat',
         'tanggal_dibuat', 'tanggal_selesai',
     ];
 
@@ -29,9 +29,20 @@ class Ticket extends Model
         return [
             'status' => StatusTicket::class,
             'prioritas' => PrioritasTicket::class,
+            'diambil_pada' => 'datetime',
             'tanggal_dibuat' => 'datetime',
             'tanggal_selesai' => 'datetime',
         ];
+    }
+
+    /** Tenggat pengerjaan = waktu diambil + estimasi durasi (null bila belum diisi). */
+    public function tenggat(): ?\Carbon\CarbonInterface
+    {
+        if (! $this->diambil_pada || ! $this->estimasi_durasi_menit) {
+            return null;
+        }
+
+        return $this->diambil_pada->copy()->addMinutes((int) $this->estimasi_durasi_menit);
     }
 
     public function karyawan(): BelongsTo

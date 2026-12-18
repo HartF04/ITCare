@@ -19,6 +19,7 @@
             $pengguna->isSuperadmin() => [
                 ['Dashboard', 'home', 'admin.dashboard', 'admin.dashboard'],
                 ['Semua Ticket', 'ticket', 'admin.tickets.index', 'admin.tickets.*'],
+                ['Teknisi', 'wrench', 'admin.teknisi.index', 'admin.teknisi.*'],
                 ['Pengguna', 'users', 'admin.pengguna.index', 'admin.pengguna.*'],
                 ['Perangkat', 'laptop', 'admin.perangkat.index', 'admin.perangkat.*'],
                 ['Kategori', 'tag', 'admin.kategori.index', 'admin.kategori.*'],
@@ -35,6 +36,7 @@
             default => [
                 ['Dashboard', 'home', 'karyawan.dashboard', 'karyawan.dashboard'],
                 ['Ticket Saya', 'ticket', 'karyawan.tickets.index', 'karyawan.tickets.index'],
+                ['Teknisi', 'users', 'karyawan.teknisi.index', 'karyawan.teknisi.*'],
                 ['Pengaturan', 'cog', 'akun.index', 'akun.*'],
             ],
         };

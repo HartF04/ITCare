@@ -5,13 +5,14 @@ namespace App\Http\Controllers\Teknisi;
 use App\Enums\StatusTicket;
 use App\Http\Controllers\Controller;
 use App\Models\Ticket;
+use App\Services\BebanTeknisiService;
 use App\Services\DashboardService;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    public function __invoke(Request $request, DashboardService $dasbor): View
+    public function __invoke(Request $request, DashboardService $dasbor, BebanTeknisiService $beban): View
     {
         $user = $request->user();
         $saya = $user->id_user;
@@ -43,6 +44,7 @@ class DashboardController extends Controller
             'salam' => $user->nama,
             'subjudul' => 'Kelola ticket yang masuk dan pantau penanganan gangguan IT dengan mudah.',
             'bisaBuat' => false,
+            'beban' => $beban->untuk((int) $user->id_user),
             'kartu' => $kartu,
             'grafik' => $dasbor->grafik($semua),
             'donat' => $dasbor->donat($semua),

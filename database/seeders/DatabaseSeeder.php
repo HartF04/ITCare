@@ -57,6 +57,8 @@ class DatabaseSeeder extends Seeder
             'prioritas' => PrioritasTicket::Tinggi,
             'id_karyawan' => $farhan->id_user,
             'id_teknisi' => $budi->id_user,
+            'diambil_pada' => now()->subHours(2),
+            'estimasi_durasi_menit' => 240,
             'id_kategori' => $printer->id_kategori,
             'id_perangkat' => $printerHp->id_perangkat,
             'lokasi_gangguan' => 'Lantai 2 - Ruang Finance',

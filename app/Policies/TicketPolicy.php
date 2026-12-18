@@ -66,11 +66,8 @@ class TicketPolicy
             return false;
         }
 
-        return match ($ticket->status) {
-            StatusTicket::Open => $ticket->id_teknisi === null || $this->ditangani($user, $ticket),
-            StatusTicket::InProgress => $this->ditangani($user, $ticket),
-            default => false,
-        };
+        // Ticket harus diambil dulu (dengan estimasi pengerjaan dan dalam batas ticket aktif) sebelum bisa ditunda.
+        return $ticket->status === StatusTicket::InProgress && $this->ditangani($user, $ticket);
     }
 
     public function lanjutkan(User $user, Ticket $ticket): bool

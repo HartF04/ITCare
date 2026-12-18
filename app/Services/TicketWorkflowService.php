@@ -11,6 +11,7 @@ use App\Models\Penanganan;
 use App\Models\RiwayatTicket;
 use App\Models\Ticket;
 use App\Models\User;
+use App\Support\Durasi;
 use App\Support\Tanggal;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
@@ -24,10 +25,17 @@ use Illuminate\Support\Str;
  */
 class TicketWorkflowService
 {
-    /** Teknisi mengambil ticket Open: Open -> In Progress. */
-    public function ambil(Ticket $ticket, User $teknisi): Ticket
+    /**
+     * Teknisi mengambil ticket Open: Open -> In Progress.
+     * Wajib menyebut estimasi lama pengerjaan, dan satu teknisi hanya boleh memegang
+     * sejumlah batas ticket aktif (In Progress + Delayed) pada satu waktu.
+     */
+    public function ambil(Ticket $ticket, User $teknisi, int $durasiMenit): Ticket
     {
-        return DB::transaction(function () use ($ticket, $teknisi) {
+        return DB::transaction(function () use ($ticket, $teknisi, $durasiMenit) {
+            // Kunci baris teknisi agar dua permintaan "ambil" bersamaan tidak melewati batas.
+            User::whereKey($teknisi->id_user)->lockForUpdate()->first();
+
             $t = $this->kunci($ticket);
             $this->pastikanTeknisi($teknisi);
 
@@ -35,8 +43,28 @@ class TicketWorkflowService
                 throw new AlurTicketException('Ticket sudah diambil teknisi lain atau tidak lagi berstatus Open.');
             }
 
-            $this->ubahStatus($t, StatusTicket::InProgress, $teknisi, 'Ticket diambil teknisi', ['id_teknisi' => $teknisi->id_user]);
-            $this->notifikasi($t->id_karyawan, $t, "Ticket {$t->nomor_ticket} sedang ditangani oleh {$teknisi->nama}.");
+            if ($durasiMenit < 5 || $durasiMenit > 43200) {
+                throw new AlurTicketException('Estimasi pengerjaan minimal 5 menit dan maksimal 30 hari.');
+            }
+
+            $beban = app(BebanTeknisiService::class);
+            $aktif = $beban->aktif((int) $teknisi->id_user);
+
+            if ($aktif >= $beban->batas()) {
+                throw new AlurTicketException(
+                    "Anda sudah memegang {$aktif} ticket aktif (batas {$beban->batas()}). Selesaikan salah satu ticket aktif terlebih dahulu sebelum mengambil ticket baru."
+                );
+            }
+
+            $label = Durasi::label($durasiMenit);
+
+            $this->ubahStatus($t, StatusTicket::InProgress, $teknisi, "Ticket diambil teknisi. Estimasi pengerjaan {$label}", [
+                'id_teknisi' => $teknisi->id_user,
+                'diambil_pada' => now(),
+                'estimasi_durasi_menit' => $durasiMenit,
+            ]);
+
+            $this->notifikasi($t->id_karyawan, $t, "Ticket {$t->nomor_ticket} sedang ditangani oleh {$teknisi->nama}. Estimasi pengerjaan {$label}.");
 
             return $t;
         });
@@ -74,8 +102,8 @@ class TicketWorkflowService
             $t = $this->kunci($ticket);
             $this->pastikanTeknisi($teknisi);
 
-            if (! in_array($t->status, [StatusTicket::Open, StatusTicket::InProgress], true)) {
-                throw new AlurTicketException('Hanya ticket berstatus Open atau In Progress yang dapat ditunda.');
+            if ($t->status !== StatusTicket::InProgress) {
+                throw new AlurTicketException('Hanya ticket berstatus In Progress yang dapat ditunda. Ambil ticket terlebih dahulu.');
             }
 
             if ($t->id_teknisi !== null && (int) $t->id_teknisi !== (int) $teknisi->id_user) {

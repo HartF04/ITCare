@@ -23,5 +23,9 @@
         @endif
     </div>
 
+    @isset($beban)
+        <x-beban-teknisi :beban="$beban" />
+    @endisset
+
     @include('dashboard._tabel')
 @endsection

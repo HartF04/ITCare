@@ -7,20 +7,48 @@ use App\Http\Controllers\Controller;
 use App\Models\AlasanDelay;
 use App\Models\Ticket;
 use App\Services\TicketWorkflowService;
+use App\Support\Durasi;
 use Carbon\Carbon;
 use Closure;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 
 class TicketAksiController extends Controller
 {
+    /** Mengambil ticket: wajib mengisi estimasi lama pengerjaan; batas ticket aktif dicek di service. */
     public function ambil(Request $request, Ticket $ticket, TicketWorkflowService $alur): RedirectResponse
     {
+        $validator = Validator::make($request->all(), [
+            'durasi' => ['required', 'integer', 'min:1', 'max:999'],
+            'satuan' => ['required', Rule::in(['menit', 'jam', 'hari'])],
+        ], [
+            'durasi.required' => 'Estimasi lama pengerjaan wajib diisi.',
+            'durasi.integer' => 'Estimasi harus berupa angka bulat.',
+            'durasi.min' => 'Estimasi minimal 1.',
+            'durasi.max' => 'Estimasi maksimal 999.',
+            'satuan.required' => 'Satuan waktu wajib dipilih.',
+            'satuan.in' => 'Satuan waktu tidak valid.',
+        ]);
+
+        $validator->after(function ($v) use ($request) {
+            if ($v->errors()->isEmpty()) {
+                $menit = Durasi::keMenit((int) $request->input('durasi'), (string) $request->input('satuan'));
+
+                if ($menit < 5 || $menit > 43200) {
+                    $v->errors()->add('durasi', 'Estimasi pengerjaan minimal 5 menit dan maksimal 30 hari.');
+                }
+            }
+        });
+
+        $data = $validator->validateWithBag('ambil');
+        $menit = Durasi::keMenit((int) $data['durasi'], $data['satuan']);
+
         return $this->jalankan(
             $ticket,
-            fn () => $alur->ambil($ticket, $request->user()),
-            "Ticket {$ticket->nomor_ticket} berhasil diambil. Status: In Progress."
+            fn () => $alur->ambil($ticket, $request->user(), $menit),
+            "Ticket {$ticket->nomor_ticket} berhasil diambil. Estimasi pengerjaan: " . Durasi::label($menit) . '. Status: In Progress.'
         );
     }
 

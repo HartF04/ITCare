@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\KategoriController as AdminKategoriController;
 use App\Http\Controllers\Admin\LogController as AdminLogController;
 use App\Http\Controllers\Admin\PenggunaController as AdminPenggunaController;
 use App\Http\Controllers\Admin\PerangkatController as AdminPerangkatController;
+use App\Http\Controllers\Admin\TeknisiController as AdminTeknisiController;
 use App\Http\Controllers\AkunController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\DashboardController;
@@ -14,6 +15,7 @@ use App\Http\Controllers\KomentarController;
 use App\Http\Controllers\Karyawan\DaftarTicketController as KaryawanDaftarTicketController;
 use App\Http\Controllers\Karyawan\DashboardController as KaryawanDashboardController;
 use App\Http\Controllers\Karyawan\PerangkatController as KaryawanPerangkatController;
+use App\Http\Controllers\Karyawan\TeknisiController as KaryawanTeknisiController;
 use App\Http\Controllers\Karyawan\TicketAksiController as KaryawanTicketAksiController;
 use App\Http\Controllers\Karyawan\TicketController as KaryawanTicketController;
 use App\Http\Controllers\NotifikasiController;
@@ -61,6 +63,7 @@ Route::middleware('auth')->group(function () {
             Route::get('/dashboard', KaryawanDashboardController::class)->name('dashboard');
 
             Route::get('/tickets', KaryawanDaftarTicketController::class)->name('tickets.index');
+            Route::get('/teknisi', KaryawanTeknisiController::class)->name('teknisi.index');
             Route::get('/tickets/create', [KaryawanTicketController::class, 'create'])->name('tickets.create');
             Route::post('/tickets', [KaryawanTicketController::class, 'store'])->name('tickets.store');
             Route::get('/tickets/{ticket}/edit', [KaryawanTicketController::class, 'edit'])->name('tickets.edit');
@@ -122,6 +125,9 @@ Route::middleware('auth')->group(function () {
             Route::put('/alasan-delay/{alasan}', [AdminAlasanDelayController::class, 'update'])->name('alasan.update');
             Route::post('/alasan-delay/{alasan}/aktif', [AdminAlasanDelayController::class, 'toggle'])->name('alasan.toggle');
             Route::delete('/alasan-delay/{alasan}', [AdminAlasanDelayController::class, 'destroy'])->name('alasan.destroy');
+
+            Route::get('/teknisi', [AdminTeknisiController::class, 'index'])->name('teknisi.index');
+            Route::get('/teknisi/{teknisi}', [AdminTeknisiController::class, 'show'])->name('teknisi.show');
 
             Route::get('/log', [AdminLogController::class, 'index'])->name('log.index');
             Route::get('/log/ekspor', [AdminLogController::class, 'ekspor'])->name('log.ekspor');

@@ -15,6 +15,11 @@
         'bg-rose-50 text-rose-700 ring-rose-600/20',
     ];
     $kolomOrang = $mode === 'teknisi' ? 'Pelapor' : 'Teknisi';
+
+    $pengguna = auth()->user();
+    $bebanSvc = app(\App\Services\BebanTeknisiService::class);
+    $batasAktif = $pengguna->isTeknisi() ? $bebanSvc->batas() : 0;
+    $bebanPenuh = $pengguna->isTeknisi() && $bebanSvc->aktif((int) $pengguna->id_user) >= $batasAktif;
 @endphp
 
 <section id="daftar-tiket" class="mt-6 rounded-2xl border border-slate-200 bg-white shadow-sm">
@@ -98,12 +103,15 @@
                                         </summary>
                                         <div data-menu-panel class="z-50 w-44 rounded-xl border border-slate-200 bg-white py-1 shadow-lg">
                                             @can('ambil', $ticket)
-                                                <form method="POST" action="{{ route('teknisi.tickets.ambil', $ticket) }}">
-                                                    @csrf
-                                                    <button type="submit" class="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-50">
+                                                @if ($bebanPenuh)
+                                                    <div class="flex items-center gap-2 px-3 py-2 text-sm text-slate-400" title="Batas {{ $batasAktif }} ticket aktif tercapai">
+                                                        <x-icon name="wrench" class="h-4 w-4" /> Ambil (batas tercapai)
+                                                    </div>
+                                                @else
+                                                    <a href="{{ route('tickets.show', ['ticket' => $ticket, 'ambil' => 1]) }}" class="flex items-center gap-2 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50">
                                                         <x-icon name="wrench" class="h-4 w-4" /> Ambil ticket
-                                                    </button>
-                                                </form>
+                                                    </a>
+                                                @endif
                                             @endcan
                                             @can('update', $ticket)
                                                 <a href="{{ route('karyawan.tickets.edit', $ticket) }}" class="flex items-center gap-2 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50">

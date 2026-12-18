@@ -3,6 +3,11 @@
     Hanya tampil jika pengguna punya setidaknya satu tindakan yang diizinkan TicketPolicy.
 --}}
 @php
+    $pemakai = auth()->user();
+    $bebanSvc = app(\App\Services\BebanTeknisiService::class);
+    $batasAktif = $pemakai->isTeknisi() ? $bebanSvc->batas() : 0;
+    $jumlahAktif = $pemakai->isTeknisi() ? $bebanSvc->aktif((int) $pemakai->id_user) : 0;
+    $bebanPenuh = $pemakai->isTeknisi() && $jumlahAktif >= $batasAktif;
     $input = 'mt-1.5 block w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20';
     $btn = 'rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700';
     $btnLine = 'rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50';
@@ -19,13 +24,17 @@
             </summary>
             <div data-menu-panel class="absolute right-0 top-full z-50 mt-2 w-64 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 shadow-xl">
                 @can('ambil', $ticket)
-                    <form method="POST" action="{{ route('teknisi.tickets.ambil', $ticket) }}">
-                        @csrf
-                        <button type="submit" class="{{ $item }}">
+                    @if ($bebanPenuh)
+                        <div class="{{ $item }} cursor-not-allowed opacity-60">
                             <span class="font-medium">Ambil ticket</span>
-                            <span class="text-xs text-slate-500">Menjadi In Progress</span>
+                            <span class="text-xs text-red-500">Batas {{ $batasAktif }} ticket aktif tercapai</span>
+                        </div>
+                    @else
+                        <button type="button" data-buka-modal="modal-ambil" class="{{ $item }}">
+                            <span class="font-medium">Ambil ticket</span>
+                            <span class="text-xs text-slate-500">Isi estimasi lama pengerjaan</span>
                         </button>
-                    </form>
+                    @endif
                 @endcan
                 @can('lanjutkan', $ticket)
                     <form method="POST" action="{{ route('teknisi.tickets.lanjutkan', $ticket) }}">
@@ -77,6 +86,47 @@
                 @endcan
             </div>
         </details>
+
+        {{-- ============ DIALOG: ambil ticket ============ --}}
+        @can('ambil', $ticket)
+            @unless ($bebanPenuh)
+                <dialog id="modal-ambil" class="{{ $dialog }}">
+                    <div class="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+                        <h2 class="text-lg font-semibold">Ambil Ticket</h2>
+                        <button type="button" data-tutup-modal aria-label="Tutup" class="rounded-lg p-1 text-slate-500 hover:bg-slate-100"><x-icon name="x" class="h-5 w-5" /></button>
+                    </div>
+                    <form method="POST" action="{{ route('teknisi.tickets.ambil', $ticket) }}" class="space-y-4 px-5 py-5">
+                        @csrf
+                        <p class="text-sm text-slate-600">
+                            Isi perkiraan lama pengerjaan sebelum mengambil ticket ini. Pelapor akan melihat estimasi tersebut.
+                        </p>
+                        <div class="rounded-xl bg-slate-50 px-4 py-2.5 text-xs text-slate-600">
+                            Ticket aktif Anda saat ini: <span class="font-semibold">{{ $jumlahAktif }} dari {{ $batasAktif }}</span>.
+                            Ticket yang diambil akan berstatus In Progress.
+                        </div>
+                        <div>
+                            <label for="durasi" class="block text-sm font-semibold">Estimasi lama pengerjaan <span class="text-red-500">*</span></label>
+                            <div class="mt-1.5 flex gap-2">
+                                <input id="durasi" name="durasi" type="number" min="1" max="999" required value="{{ old('durasi') }}" placeholder="Contoh: 2"
+                                       class="block w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20">
+                                <select name="satuan" required class="rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20">
+                                    @foreach (['menit' => 'Menit', 'jam' => 'Jam', 'hari' => 'Hari'] as $nilai => $label)
+                                        <option value="{{ $nilai }}" @selected(old('satuan', 'jam') === $nilai)>{{ $label }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <p class="mt-1 text-xs text-slate-500">Minimal 5 menit, maksimal 30 hari.</p>
+                            @error('durasi', 'ambil') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
+                            @error('satuan', 'ambil') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
+                        </div>
+                        <div class="flex justify-end gap-2">
+                            <button type="button" data-tutup-modal class="{{ $btnLine }}">Batal</button>
+                            <button type="submit" class="{{ $btn }}">Ambil ticket</button>
+                        </div>
+                    </form>
+                </dialog>
+            @endunless
+        @endcan
 
         {{-- ============ DIALOG: catat penanganan ============ --}}
         @can('catatPenanganan', $ticket)
@@ -237,8 +287,14 @@
                 d.addEventListener('click', function (e) { if (e.target === d) { d.close(); } });
             });
 
+            @if (request()->boolean('ambil') && ! $bebanPenuh)
+                @can('ambil', $ticket)
+                    (function () { const m = document.getElementById('modal-ambil'); if (m) { m.showModal(); } })();
+                @endcan
+            @endif
+
             // Buka kembali dialog yang formnya gagal divalidasi.
-            @foreach (['penanganan' => 'modal-penanganan', 'selesai' => 'modal-selesai', 'tunda' => 'modal-tunda', 'tolak' => 'modal-tolak', 'batalkan' => 'modal-batalkan'] as $kantong => $idModal)
+            @foreach (['ambil' => 'modal-ambil', 'penanganan' => 'modal-penanganan', 'selesai' => 'modal-selesai', 'tunda' => 'modal-tunda', 'tolak' => 'modal-tolak', 'batalkan' => 'modal-batalkan'] as $kantong => $idModal)
                 @if ($errors->getBag($kantong)->any())
                     (function () { const m = document.getElementById('{{ $idModal }}'); if (m) { m.showModal(); } })();
                 @endif

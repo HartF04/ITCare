@@ -316,6 +316,30 @@
                         @endif
                     </dd>
 
+                    @if ($ticket->estimasi_durasi_menit)
+                        <dt class="text-slate-500">Estimasi kerja</dt><dd class="text-slate-400">:</dd>
+                        <dd>{{ \App\Support\Durasi::label($ticket->estimasi_durasi_menit) }}</dd>
+
+                        @if ($ticket->diambil_pada)
+                            @php
+                                $tenggat = $ticket->tenggat();
+                                $lewatTenggat = $tenggat && $tenggat->isPast()
+                                    && in_array($ticket->status, [\App\Enums\StatusTicket::InProgress, \App\Enums\StatusTicket::Delayed], true);
+                            @endphp
+                            <dt class="text-slate-500">Diambil</dt><dd class="text-slate-400">:</dd>
+                            <dd>{{ Tanggal::pendek($ticket->diambil_pada) }}</dd>
+
+                            <dt class="text-slate-500">Tenggat</dt><dd class="text-slate-400">:</dd>
+                            <dd class="flex flex-wrap items-center gap-2">
+                                <x-icon name="calendar" class="h-4 w-4 text-slate-500" />
+                                <span>{{ Tanggal::pendek($tenggat) }}</span>
+                                @if ($lewatTenggat)
+                                    <span class="rounded bg-red-100 px-1.5 py-0.5 text-xs font-medium text-red-700">Lewat tenggat</span>
+                                @endif
+                            </dd>
+                        @endif
+                    @endif
+
                     @if ($delay)
                         <dt class="text-slate-500">Estimasi lanjut</dt><dd class="text-slate-400">:</dd>
                         <dd class="flex items-center gap-2">
