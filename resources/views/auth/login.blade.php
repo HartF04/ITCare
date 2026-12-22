@@ -157,13 +157,6 @@
                     <x-icon name="headset" class="mt-0.5 h-6 w-6 shrink-0 text-indigo-600" />
                     @env('local')
                         <div class="leading-relaxed">
-                            <div class="font-semibold text-indigo-700">Akun contoh (hanya tampil di lokal)</div>
-                            <div>Karyawan: farhan@itcare.test</div>
-                            <div>Teknisi: budi@itcare.test</div>
-                            <div>Password: password</div>
-                        </div>
-                    @else
-                        <div class="leading-relaxed">
                             <div class="font-semibold text-indigo-700">Lupa password atau belum punya akun?</div>
                             <div>Hubungi tim IT perusahaan Anda untuk bantuan akses.</div>
                         </div>

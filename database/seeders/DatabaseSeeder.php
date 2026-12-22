@@ -24,6 +24,13 @@ class DatabaseSeeder extends Seeder
     /** Hanya untuk development. Jangan dipakai di server produksi. */
     public function run(): void
     {
+        if (app()->isProduction()) {
+            $this->command?->error('Seeder ini berisi akun contoh berpassword lemah dan tidak boleh dijalankan di produksi.');
+            $this->command?->line('Buat super admin dengan: php artisan itcare:buat-admin');
+
+            return;
+        }
+
         $password = 'password';
         $hari = now()->format('Ymd');
 

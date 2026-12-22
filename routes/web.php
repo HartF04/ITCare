@@ -25,18 +25,19 @@ use App\Http\Controllers\Teknisi\LaporanTicketController;
 use App\Http\Controllers\Teknisi\TicketAksiController as TeknisiTicketAksiController;
 use App\Http\Controllers\TicketController;
 use App\Http\Middleware\EnsureRole;
+use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/dashboard');
 
-Route::middleware('guest')->group(function () {
+Route::middleware(['guest', SecurityHeaders::class])->group(function () {
     Route::get('/login', [LoginController::class, 'create'])->name('login');
     Route::post('/login', [LoginController::class, 'store'])
-        ->middleware('throttle:5,1')
+        ->middleware('throttle:login')
         ->name('login.store');
 });
 
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'throttle:120,1', SecurityHeaders::class])->group(function () {
     Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
 
